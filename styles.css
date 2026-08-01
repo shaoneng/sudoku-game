@@ -316,7 +316,7 @@ button:focus-visible {
   border-radius: 12px;
   background: rgba(226, 222, 212, .54);
 }
-.segmented.difficulty { grid-template-columns: repeat(3, 1fr); }
+.segmented.size, .segmented.difficulty { grid-template-columns: repeat(3, 1fr); }
 .segmented button {
   min-height: 39px;
   border: 0;

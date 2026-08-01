@@ -15,14 +15,21 @@
 
   const targets = {
     4: { easy: 10, medium: 8, hard: 6 },
+    6: { easy: 23, medium: 18, hard: 14 },
     9: { easy: 43, medium: 35, hard: 29 }
+  };
+
+  const sizeOptions = {
+    4: { name: "四宫格", caption: "轻巧 4 × 4", boxRows: 2, boxColumns: 2 },
+    6: { name: "六宫格", caption: "进阶 6 × 6", boxRows: 2, boxColumns: 3 },
+    9: { name: "九宫格", caption: "经典 9 × 9", boxRows: 3, boxColumns: 3 }
   };
 
   const savedSize = Number(localStorage.getItem("sudoku-size"));
   const savedDifficulty = localStorage.getItem("sudoku-difficulty");
 
   const state = {
-    size: savedSize === 4 || savedSize === 9 ? savedSize : 9,
+    size: sizeOptions[savedSize] ? savedSize : 9,
     difficulty: labels[savedDifficulty] ? savedDifficulty : "easy",
     puzzle: [],
     solution: [],
@@ -47,18 +54,18 @@
   }
 
   function createSolvedGrid(size) {
-    const box = Math.sqrt(size);
-    const pattern = (row, column) => (box * (row % box) + Math.floor(row / box) + column) % size;
-    const groups = shuffle(Array.from({ length: box }, (_, index) => index));
-    const rows = groups.flatMap((group) => shuffle(Array.from({ length: box }, (_, index) => group * box + index)));
-    const columns = shuffle(Array.from({ length: box }, (_, index) => index))
-      .flatMap((group) => shuffle(Array.from({ length: box }, (_, index) => group * box + index)));
+    const { boxRows, boxColumns } = sizeOptions[size];
+    const pattern = (row, column) => (boxColumns * (row % boxRows) + Math.floor(row / boxRows) + column) % size;
+    const rowGroups = shuffle(Array.from({ length: size / boxRows }, (_, index) => index));
+    const rows = rowGroups.flatMap((group) => shuffle(Array.from({ length: boxRows }, (_, index) => group * boxRows + index)));
+    const columnGroups = shuffle(Array.from({ length: size / boxColumns }, (_, index) => index));
+    const columns = columnGroups.flatMap((group) => shuffle(Array.from({ length: boxColumns }, (_, index) => group * boxColumns + index)));
     const numbers = shuffle(Array.from({ length: size }, (_, index) => index + 1));
     return rows.flatMap((row) => columns.map((column) => numbers[pattern(row, column)]));
   }
 
   function candidatesFor(values, position, size) {
-    const box = Math.sqrt(size);
+    const { boxRows, boxColumns } = sizeOptions[size];
     const row = Math.floor(position / size);
     const column = position % size;
     const used = new Set();
@@ -68,10 +75,10 @@
       used.add(values[index * size + column]);
     }
 
-    const startRow = Math.floor(row / box) * box;
-    const startColumn = Math.floor(column / box) * box;
-    for (let rowOffset = 0; rowOffset < box; rowOffset += 1) {
-      for (let columnOffset = 0; columnOffset < box; columnOffset += 1) {
+    const startRow = Math.floor(row / boxRows) * boxRows;
+    const startColumn = Math.floor(column / boxColumns) * boxColumns;
+    for (let rowOffset = 0; rowOffset < boxRows; rowOffset += 1) {
+      for (let columnOffset = 0; columnOffset < boxColumns; columnOffset += 1) {
         used.add(values[(startRow + rowOffset) * size + startColumn + columnOffset]);
       }
     }
@@ -166,11 +173,10 @@
   }
 
   function updateLabels() {
-    const sizeName = state.size === 4 ? "四宫格" : "九宫格";
-    const roundText = `${sizeName} · ${labels[state.difficulty].name}`;
+    const roundText = `${sizeOptions[state.size].name} · ${labels[state.difficulty].name}`;
     $("#roundLabel").textContent = roundText;
     $("#roundLabelMobile").textContent = roundText;
-    $("#sizeCaption").textContent = state.size === 4 ? "轻巧 4 × 4" : "经典 9 × 9";
+    $("#sizeCaption").textContent = sizeOptions[state.size].caption;
     $("#difficultyCaption").textContent = labels[state.difficulty].caption;
     $("#resultMode").textContent = roundText;
 
@@ -208,10 +214,10 @@
   function cellClasses(position) {
     const row = Math.floor(position / state.size);
     const column = position % state.size;
-    const box = Math.sqrt(state.size);
+    const { boxRows, boxColumns } = sizeOptions[state.size];
     const classes = ["cell"];
-    if ((column + 1) % box === 0 && column !== state.size - 1) classes.push("block-right");
-    if ((row + 1) % box === 0 && row !== state.size - 1) classes.push("block-bottom");
+    if ((column + 1) % boxColumns === 0 && column !== state.size - 1) classes.push("block-right");
+    if ((row + 1) % boxRows === 0 && row !== state.size - 1) classes.push("block-bottom");
     if (column === state.size - 1) classes.push("edge-right");
     if (row === state.size - 1) classes.push("edge-bottom");
     if (state.puzzle[position]) classes.push("given");
@@ -260,7 +266,7 @@
     const selected = state.selected;
     const selectedRow = Math.floor(selected / state.size);
     const selectedColumn = selected % state.size;
-    const box = Math.sqrt(state.size);
+    const { boxRows, boxColumns } = sizeOptions[state.size];
     const selectedValue = selected >= 0 ? state.values[selected] : 0;
 
     boardElement.querySelectorAll(".cell").forEach((cell, position) => {
@@ -269,7 +275,7 @@
       const isPeer = selected >= 0 && (
         row === selectedRow ||
         column === selectedColumn ||
-        (Math.floor(row / box) === Math.floor(selectedRow / box) && Math.floor(column / box) === Math.floor(selectedColumn / box))
+        (Math.floor(row / boxRows) === Math.floor(selectedRow / boxRows) && Math.floor(column / boxColumns) === Math.floor(selectedColumn / boxColumns))
       );
       cell.classList.toggle("selected", position === selected);
       cell.classList.toggle("peer", isPeer && position !== selected);
@@ -417,6 +423,10 @@
     if (state.size === size) return;
     state.size = size;
     localStorage.setItem("sudoku-size", String(size));
+    if (state.generating) {
+      updateLabels();
+      return;
+    }
     newGame();
   }
 
@@ -424,6 +434,10 @@
     if (state.difficulty === difficulty) return;
     state.difficulty = difficulty;
     localStorage.setItem("sudoku-difficulty", difficulty);
+    if (state.generating) {
+      updateLabels();
+      return;
+    }
     newGame();
   }
 
