@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <title>数独 · 静心一局</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="paper-noise" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="数独首页">
+        <span class="brand-mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span>
+          <strong>数独</strong>
+          <small>静心一局</small>
+        </span>
+      </a>
+
+      <button class="quiet-button" id="newGameTop" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 1 1-2.4-5.7L20 7.7M20 3v4.7h-4.7"/></svg>
+        换一题
+      </button>
+    </header>
+
+    <main class="app-shell">
+      <section class="game-column" aria-label="数独棋盘">
+        <div class="mobile-title">
+          <p id="roundLabelMobile">九宫格 · 简单</p>
+          <h1>慢下来，填满每一格。</h1>
+        </div>
+
+        <div class="board-wrap">
+          <div id="board" class="sudoku-board" role="grid" aria-label="数独棋盘"></div>
+          <div class="board-loading" id="boardLoading" aria-live="polite">
+            <span class="loader"></span>
+            正在生成新题…
+          </div>
+        </div>
+
+        <div class="number-pad" id="numberPad" aria-label="数字键盘"></div>
+
+        <div class="tool-row" aria-label="游戏工具">
+          <button class="tool-button" id="undoButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M5 12h8a6 6 0 0 1 6 6"/></svg>
+            <span>撤销</span>
+          </button>
+          <button class="tool-button" id="eraseButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7.5 18.5-4-4 9-9a2.8 2.8 0 0 1 4 0l2 2a2.8 2.8 0 0 1 0 4l-7 7h-4Z"/><path d="m9 9 6 6M11.5 18.5H21"/></svg>
+            <span>擦除</span>
+          </button>
+          <button class="tool-button" id="hintButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 14.5a7 7 0 1 1 7 0c-.9.7-1.5 1.5-1.5 2.5h-4c0-1-.6-1.8-1.5-2.5Z"/></svg>
+            <span>提示 <b id="hintCount">3</b></span>
+          </button>
+          <button class="tool-button" id="resetButton" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M5 15a8 8 0 1 0 1-7"/></svg>
+            <span>重置</span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="control-panel">
+        <div class="desktop-title">
+          <p id="roundLabel">九宫格 · 简单</p>
+          <h1>慢下来，<br />填满每一格。</h1>
+          <span>每一行、每一列与每个宫内，数字都不重复。</span>
+        </div>
+
+        <div class="settings-block">
+          <div class="setting-heading">
+            <label>棋盘规格</label>
+            <span id="sizeCaption">经典 9 × 9</span>
+          </div>
+          <div class="segmented" id="sizeSelector" aria-label="选择棋盘规格">
+            <button type="button" data-size="4">四宫格</button>
+            <button class="active" type="button" data-size="9">九宫格</button>
+          </div>
+        </div>
+
+        <div class="settings-block">
+          <div class="setting-heading">
+            <label>难度</label>
+            <span id="difficultyCaption">适合轻松热身</span>
+          </div>
+          <div class="segmented difficulty" id="difficultySelector" aria-label="选择难度">
+            <button class="active" type="button" data-difficulty="easy">简单</button>
+            <button type="button" data-difficulty="medium">中等</button>
+            <button type="button" data-difficulty="hard">困难</button>
+          </div>
+        </div>
+
+        <div class="stats" aria-label="本局统计">
+          <div>
+            <span>用时</span>
+            <strong id="timer">00:00</strong>
+          </div>
+          <i></i>
+          <div>
+            <span>错误</span>
+            <strong><b id="mistakes">0</b> 次</strong>
+          </div>
+          <i></i>
+          <div>
+            <span>完成</span>
+            <strong id="progress">0%</strong>
+          </div>
+        </div>
+
+        <button class="primary-button" id="newGameButton" type="button">
+          生成新题
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <p class="keyboard-tip">键盘可直接输入数字，方向键切换格子</p>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="win-dialog" id="winDialog">
+      <div class="completion-mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+        <i>✓</i>
+      </div>
+      <p>本局完成</p>
+      <h2>漂亮的一局。</h2>
+      <div class="result-line">
+        <span id="resultMode">九宫格 · 简单</span>
+        <span id="resultTime">用时 00:00</span>
+        <span id="resultMistakes">0 次错误</span>
+      </div>
+      <button class="primary-button" id="nextGameButton" type="button">再来一局</button>
+      <button class="dialog-close" id="closeDialogButton" type="button">看看棋盘</button>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
