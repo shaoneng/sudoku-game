@@ -423,6 +423,10 @@
     if (state.size === size) return;
     state.size = size;
     localStorage.setItem("sudoku-size", String(size));
+    if (state.generating) {
+      updateLabels();
+      return;
+    }
     newGame();
   }
 
@@ -430,6 +434,10 @@
     if (state.difficulty === difficulty) return;
     state.difficulty = difficulty;
     localStorage.setItem("sudoku-difficulty", difficulty);
+    if (state.generating) {
+      updateLabels();
+      return;
+    }
     newGame();
   }
 
