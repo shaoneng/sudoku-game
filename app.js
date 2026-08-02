@@ -6,6 +6,9 @@
   const numberPad = $("#numberPad");
   const loadingElement = $("#boardLoading");
   const winDialog = $("#winDialog");
+  const fireworksCanvas = $("#fireworksCanvas");
+  const fireworksContext = fireworksCanvas.getContext("2d");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const labels = {
     easy: { name: "简单", caption: "适合轻松热身" },
@@ -43,6 +46,114 @@
     complete: false,
     generating: false
   };
+
+  const celebration = {
+    particles: [],
+    frameId: null,
+    burstTimers: [],
+    dialogTimer: null,
+    endAt: 0
+  };
+
+  const fireworkColors = ["#647564", "#a75948", "#c4964a", "#788873", "#d6aa68"];
+
+  function resizeFireworksCanvas() {
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    fireworksCanvas.width = Math.round(window.innerWidth * pixelRatio);
+    fireworksCanvas.height = Math.round(window.innerHeight * pixelRatio);
+    fireworksContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  }
+
+  function addFirework(relativeX, relativeY) {
+    const centerX = window.innerWidth * relativeX;
+    const centerY = window.innerHeight * relativeY;
+    const color = fireworkColors[Math.floor(Math.random() * fireworkColors.length)];
+    const particleCount = window.innerWidth < 600 ? 30 : 42;
+
+    for (let index = 0; index < particleCount; index += 1) {
+      const angle = (Math.PI * 2 * index) / particleCount + (Math.random() - .5) * .12;
+      const speed = 3.2 + Math.random() * 5.6;
+      celebration.particles.push({
+        x: centerX,
+        y: centerY,
+        previousX: centerX,
+        previousY: centerY,
+        velocityX: Math.cos(angle) * speed,
+        velocityY: Math.sin(angle) * speed,
+        gravity: .045 + Math.random() * .025,
+        drag: .982,
+        alpha: .95,
+        decay: .009 + Math.random() * .006,
+        size: 1.2 + Math.random() * 1.7,
+        color
+      });
+    }
+  }
+
+  function drawFireworks() {
+    fireworksContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    fireworksContext.lineCap = "round";
+
+    celebration.particles.forEach((particle) => {
+      particle.previousX = particle.x;
+      particle.previousY = particle.y;
+      particle.velocityX *= particle.drag;
+      particle.velocityY = particle.velocityY * particle.drag + particle.gravity;
+      particle.x += particle.velocityX;
+      particle.y += particle.velocityY;
+      particle.alpha -= particle.decay;
+
+      fireworksContext.globalAlpha = Math.max(particle.alpha, 0);
+      fireworksContext.strokeStyle = particle.color;
+      fireworksContext.lineWidth = particle.size;
+      fireworksContext.beginPath();
+      fireworksContext.moveTo(
+        particle.x - particle.velocityX * 2.6,
+        particle.y - particle.velocityY * 2.6
+      );
+      fireworksContext.lineTo(particle.x, particle.y);
+      fireworksContext.stroke();
+    });
+
+    fireworksContext.globalAlpha = 1;
+    celebration.particles = celebration.particles.filter((particle) => particle.alpha > .02);
+    if (celebration.particles.length || performance.now() < celebration.endAt) {
+      celebration.frameId = window.requestAnimationFrame(drawFireworks);
+    } else {
+      fireworksCanvas.classList.remove("active");
+      celebration.frameId = null;
+    }
+  }
+
+  function stopFireworks() {
+    celebration.burstTimers.forEach((timer) => clearTimeout(timer));
+    celebration.burstTimers = [];
+    clearTimeout(celebration.dialogTimer);
+    if (celebration.frameId) window.cancelAnimationFrame(celebration.frameId);
+    celebration.frameId = null;
+    celebration.particles = [];
+    fireworksContext.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+    fireworksCanvas.classList.remove("active");
+  }
+
+  function launchFireworks() {
+    if (reducedMotion.matches) return;
+    stopFireworks();
+    resizeFireworksCanvas();
+    fireworksCanvas.classList.add("active");
+
+    const bursts = [
+      { delay: 0, x: .24, y: .28 },
+      { delay: 230, x: .74, y: .22 },
+      { delay: 470, x: .5, y: .38 },
+      { delay: 720, x: .16, y: .53 },
+      { delay: 870, x: .84, y: .47 }
+    ];
+    celebration.endAt = performance.now() + 2800;
+    celebration.burstTimers = bursts.slice(1).map(({ delay, x, y }) => window.setTimeout(() => addFirework(x, y), delay));
+    addFirework(bursts[0].x, bursts[0].y);
+    celebration.frameId = window.requestAnimationFrame(drawFireworks);
+  }
 
   function shuffle(items) {
     const copy = [...items];
@@ -370,7 +481,10 @@
     clearInterval(state.timerId);
     $("#resultTime").textContent = `用时 ${formatTime(state.seconds)}`;
     $("#resultMistakes").textContent = `${state.mistakes} 次错误`;
-    window.setTimeout(() => winDialog.showModal(), 350);
+    launchFireworks();
+    celebration.dialogTimer = window.setTimeout(() => {
+      if (state.complete && !winDialog.open) winDialog.showModal();
+    }, reducedMotion.matches ? 250 : 1050);
   }
 
   function resetGame() {
@@ -392,6 +506,7 @@
   function newGame() {
     if (state.generating) return;
     state.generating = true;
+    stopFireworks();
     loadingElement.classList.add("show");
     winDialog.close();
     updateLabels();
